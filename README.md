@@ -19,7 +19,7 @@ The system consists of two decoupled microservices:
 ## Key Features & Business Rules
 -   **Service Discovery/Validation**: The Appointment Service performs a "Pre-flight check" to verify the `DoctorID` existence before persisting a booking.
 -   **Fault Tolerance**: Implemented error handling for scenarios where the Doctor Service is unreachable (503 Service Unavailable simulation).
--   **Data Consistency**: Strict email uniqueness for doctors and immutable status transitions (e.g., preventing `Done` -> `New` status reverts).
+-   **Data Consistency**: Strict email uniqueness for doctors and immutable status transitions (preventing `Done` -> `New` status reverts).
 -   **Concurrency**: Thread-safe in-memory storage using Go's synchronization primitives.
 
 
