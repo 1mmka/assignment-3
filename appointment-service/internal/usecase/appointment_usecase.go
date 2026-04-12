@@ -1,69 +1,76 @@
 package usecase
 
 import (
-	"appointment-service/internal/client"
-	"appointment-service/internal/model"
-	"appointment-service/internal/repository"
+	"context"
 	"errors"
 	"time"
 
+	"github.com/1mmka/ap2/appointment-service/internal/model"
+	"github.com/1mmka/ap2/appointment-service/internal/repository"
 	"github.com/google/uuid"
 )
 
-type AppointmentUseCase struct {
-	repo         repository.AppointmentRepository
-	doctorClient *client.DoctorClient
+type DoctorClient interface {
+	CheckDoctorExists(ctx context.Context, doctorID string) (bool, error)
 }
 
-func NewAppointmentUseCase(r repository.AppointmentRepository, c *client.DoctorClient) *AppointmentUseCase {
+type AppointmentUseCase struct {
+	repo         repository.AppointmentRepository
+	doctorClient DoctorClient
+}
+
+func NewAppointmentUseCase(r repository.AppointmentRepository, c DoctorClient) *AppointmentUseCase {
 	return &AppointmentUseCase{repo: r, doctorClient: c}
 }
 
-func (u *AppointmentUseCase) Create(title, desc, doctorID string) (model.Appointment, error) {
-	exists, err := u.doctorClient.CheckDoctorExists(doctorID)
+func (u *AppointmentUseCase) Create(ctx context.Context, title, desc, doctorID string) (*model.Appointment, error) {
+	exists, err := u.doctorClient.CheckDoctorExists(ctx, doctorID)
 	if err != nil {
-		return model.Appointment{}, err
+		return nil, err
 	}
 	if !exists {
-		return model.Appointment{}, errors.New("doctor not found: cannot create appointment")
+		return nil, errors.New("doctor not found: cannot create appointment")
 	}
 
-	app := model.Appointment{
+	app := &model.Appointment{
 		ID:          uuid.New().String(),
 		Title:       title,
 		Description: desc,
 		DoctorID:    doctorID,
 		Status:      model.StatusNew,
 		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}
 
-	if err := u.repo.Create(app); err != nil {
-		return model.Appointment{}, err
+	if err := u.repo.Create(ctx, app); err != nil {
+		return nil, err
 	}
 	return app, nil
 }
 
-func (u *AppointmentUseCase) GetByID(id string) (model.Appointment, error) {
-	return u.repo.GetByID(id)
+func (u *AppointmentUseCase) GetByID(ctx context.Context, id string) (*model.Appointment, error) {
+	return u.repo.GetByID(ctx, id)
 }
 
-func (u *AppointmentUseCase) GetAll() []model.Appointment {
-	return u.repo.ListAll()
+func (u *AppointmentUseCase) GetAll(ctx context.Context) ([]*model.Appointment, error) {
+	return u.repo.ListAll(ctx)
 }
 
-func (u *AppointmentUseCase) UpdateStatus(id string, newStatus model.Status) (model.Appointment, error) {
-	app, err := u.repo.GetByID(id)
+func (u *AppointmentUseCase) UpdateStatus(ctx context.Context, id string, newStatus model.Status) (*model.Appointment, error) {
+	app, err := u.repo.GetByID(ctx, id)
 	if err != nil {
-		return model.Appointment{}, err
+		return nil, err
 	}
 
 	if app.Status == model.StatusDone && newStatus == model.StatusNew {
-		return model.Appointment{}, errors.New("cannot revert status from done to new")
+		return nil, errors.New("cannot revert status from done to new")
 	}
 
 	app.Status = newStatus
-	if err := u.repo.Update(app); err != nil {
-		return model.Appointment{}, err
+	app.UpdatedAt = time.Now()
+
+	if err := u.repo.Update(ctx, app); err != nil {
+		return nil, err
 	}
 	return app, nil
 }

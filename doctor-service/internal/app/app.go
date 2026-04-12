@@ -1,31 +1,39 @@
 package app
 
 import (
-	"doctor-service/internal/repository"
-	"doctor-service/internal/transport/http"
-	"doctor-service/internal/usecase"
+	"fmt"
+	"log"
+	"net"
 
-	"github.com/gin-gonic/gin"
+	"github.com/1mmka/ap2/doctor-service/internal/repository"
+	doctorgrpc "github.com/1mmka/ap2/doctor-service/internal/transport/grpc"
+	"github.com/1mmka/ap2/doctor-service/internal/usecase"
+	"github.com/1mmka/ap2/doctor-service/proto"
+	"google.golang.org/grpc"
 )
 
 type App struct {
-	router *gin.Engine
+	grpcServer *grpc.Server
 }
 
 func NewApp() *App {
 	repo := repository.NewMemoryDoctorRepository()
-	uc := usecase.NewDoctorUseCase(repo)
-	h := http.NewDoctorHandler(uc)
+	uc := usecase.NewDoctorUsecase(repo)
 
-	r := gin.Default()
+	server := grpc.NewServer()
+	h := doctorgrpc.NewDoctorHandler(uc)
 
-	r.POST("/doctors", h.Create)
-	r.GET("/doctors", h.List)
-	r.GET("/doctors/:id", h.GetByID)
+	doctorpb.RegisterDoctorServiceServer(server, h)
 
-	return &App{router: r}
+	return &App{grpcServer: server}
 }
 
-func (a *App) Run(addr string) error {
-	return a.router.Run(addr)
+func (a *App) Run(port string) error {
+	lis, err := net.Listen("tcp", ":"+port)
+	if err != nil {
+		return fmt.Errorf("failed to listen: %w", err)
+	}
+
+	log.Printf("gRPC doctor service is running on port %s", port)
+	return a.grpcServer.Serve(lis)
 }

@@ -1,36 +1,36 @@
-# Doctor Appointment
+# Doctor Appointment (Microservices via gRPC)
 
 
 ## Project Overview
-
-The system consists of two decoupled microservices:
-1.  **Doctor Service**: for medical staff data.
-2.  **Appointment Service**: orchestrates the booking logic and ensures data integrity by validating doctor availability via synchronous HTTP calls.
+The system consists of two decoupled microservices communicating via **gRPC**:
+1.  **Doctor Service**: Manages medical staff data and serves as a gRPC Server.
+2.  **Appointment Service**: Orchestrates booking logic and validates doctor existence by acting as a gRPC Client to the Doctor Service.
 
 
 ## Clean Architecture
--   **Cmd**: Entry point of the application.
--   **App**: Composition root where all dependencies (Repository, UseCase, Handler) are injected.
--   **Transport (HTTP)**: Handlers and routing logic using the **Gin Gonic** framework.
--   **UseCase**: Core business logic and validation rules.
--   **Repository**: Data abstraction layer (In-memory implementation with `RWMutex` for thread safety).
--   **Model**: Domain entities and DTOs.
-
-## Key Features & Business Rules
--   **Service Discovery/Validation**: The Appointment Service performs a "Pre-flight check" to verify the `DoctorID` existence before persisting a booking.
--   **Fault Tolerance**: Implemented error handling for scenarios where the Doctor Service is unreachable (503 Service Unavailable simulation).
--   **Data Consistency**: Strict email uniqueness for doctors and immutable status transitions (preventing `Done` -> `New` status reverts).
--   **Concurrency**: Thread-safe in-memory storage using Go's synchronization primitives.
+-   **Cmd**: Entry point.
+-   **App**: Composition root for dependency injection.
+-   **Transport (gRPC)**: Generated code from `.proto` files and implementation of Service Servers.
+-   **UseCase**: Core business logic (e.g., status transition rules).
+-   **Repository**: In-memory storage with `sync.RWMutex`.
+-   **Client**: gRPC Client implementation for inter-service communication.
 
 
-### 1. Run Doctor Service (Port 8084)
+## Key Features
+-   **gRPC Communication**: High-performance interaction using Protocol Buffers.
+-   **Cross-Service Validation**: Appointment Service checks `DoctorID` via a gRPC call before creating a record.
+-   **Protobuf Contracts**: Strict API definition in `.proto` files.
+-   **Business Rules**: Immutable status transitions (preventing `Done` -> `New`).
+    
+
+### 1. Run Doctor Service (Port 50051)
 ```bash
 cd doctor-service
 go mod tidy
 go run cmd/doctor-service/main.go
 ```
 
-### 2. Run Appointment Service (Port 8085)
+### 2. Run Appointment Service (Port 50052)
 ```bash
 cd appointment-service
 go mod tidy
@@ -39,11 +39,20 @@ go run cmd/appointment-service/main.go
 
 ## Screenshots & Evidence
 
-### 1. Project Structure
+**1. Create Doctor (Doctor Service)**
 ![img.png](images/img.png)
 
-### 2. Inter-service Communication (The "Success" Case)
+**2. Create Appointment - Success (Appointment Service)**
 ![img_1.png](images/img_1.png)
 
-### 3. Error Handling (The "Service Down" Case)
+**3. Create Appointment - Doctor Not Found (Validation Check)**
 ![img_2.png](images/img_2.png)
+
+**4. Update Appointment Status**
+![img_3.png](images/img_3.png)
+
+**5. Update Appointment Status (done -> new) (Error Handling)**
+![img_4.png](images/img_4.png)
+
+**6. List All Appointments**
+![img_5.png](images/img_5.png)

@@ -1,15 +1,14 @@
 package main
 
 import (
-	"doctor-service/internal/app"
 	"log"
+
+	"github.com/1mmka/ap2/doctor-service/internal/app"
 )
 
 func main() {
 	application := app.NewApp()
-	if err := application.Run(":8084"); err != nil {
-		log.Fatal(err)
+	if err := application.Run("50051"); err != nil {
+		log.Fatalf("could not run ap2: %v", err)
 	}
-
-
 }

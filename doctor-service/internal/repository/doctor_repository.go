@@ -1,9 +1,12 @@
 package repository
 
 import (
-	"doctor-service/internal/model"
+	"context"
 	"errors"
 	"sync"
+
+	"github.com/1mmka/ap2/doctor-service/internal/model"
+	"github.com/google/uuid"
 )
 
 type DoctorRepository interface {
@@ -15,49 +18,63 @@ type DoctorRepository interface {
 
 type MemoryDoctorRepository struct {
 	mu      sync.RWMutex
-	doctors map[string]model.Doctor
+	doctors map[string]*model.Doctor
 }
 
 func NewMemoryDoctorRepository() *MemoryDoctorRepository {
 	return &MemoryDoctorRepository{
-		doctors: make(map[string]model.Doctor),
+		doctors: make(map[string]*model.Doctor),
 	}
 }
 
-func (r *MemoryDoctorRepository) Create(doc model.Doctor) error {
+func (r *MemoryDoctorRepository) Create(ctx context.Context, d *model.Doctor) (*model.Doctor, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.doctors[doc.ID] = doc
-	return nil
-}
 
-func (r *MemoryDoctorRepository) GetByID(id string) (model.Doctor, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	doc, ok := r.doctors[id]
-	if !ok {
-		return model.Doctor{}, errors.New("doctor not found")
+	for _, doc := range r.doctors {
+		if doc.Email == d.Email {
+			return nil, errors.New("email already exists")
+		}
 	}
-	return doc, nil
+
+	if d.ID == "" {
+		d.ID = uuid.New().String()
+	}
+
+	r.doctors[d.ID] = d
+	return d, nil
 }
 
-func (r *MemoryDoctorRepository) GetByEmail(email string) (model.Doctor, error) {
+func (r *MemoryDoctorRepository) GetByID(ctx context.Context, id string) (*model.Doctor, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+
+	d, ok := r.doctors[id]
+	if !ok {
+		return nil, errors.New("doctor not found")
+	}
+	return d, nil
+}
+
+func (r *MemoryDoctorRepository) GetByEmail(ctx context.Context, email string) (*model.Doctor, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	for _, d := range r.doctors {
 		if d.Email == email {
 			return d, nil
 		}
 	}
-	return model.Doctor{}, errors.New("doctor not found")
+	return nil, errors.New("doctor not found")
 }
 
-func (r *MemoryDoctorRepository) ListAll() []model.Doctor {
+func (r *MemoryDoctorRepository) ListAll(ctx context.Context) ([]*model.Doctor, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	list := make([]model.Doctor, 0, len(r.doctors))
+
+	list := make([]*model.Doctor, 0, len(r.doctors))
 	for _, d := range r.doctors {
 		list = append(list, d)
 	}
-	return list
+	return list, nil
 }

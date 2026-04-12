@@ -11,10 +11,11 @@ const (
 )
 
 type Appointment struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	DoctorID    string    `json:"doctor_id"`
-	Status      Status    `json:"status"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID          string
+	Title       string
+	Description string
+	DoctorID    string
+	Status      Status
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }

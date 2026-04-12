@@ -1,30 +1,37 @@
 package client
 
 import (
-	"fmt"
-	"net/http"
+	"context"
+	"time"
+
+	doctorpb "github.com/1mmka/ap2-assignment-2/doctor-service/proto"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type DoctorClient struct {
-	baseURL string
+	client doctorpb.DoctorServiceClient
 }
 
-func NewDoctorClient(baseURL string) *DoctorClient {
-	return &DoctorClient{baseURL: baseURL}
+func NewDoctorClient(conn *grpc.ClientConn) *DoctorClient {
+	return &DoctorClient{
+		client: doctorpb.NewDoctorServiceClient(conn),
+	}
 }
 
-func (c *DoctorClient) CheckDoctorExists(doctorID string) (bool, error) {
-	url := fmt.Sprintf("%s/doctors/%s", c.baseURL, doctorID)
+func (c *DoctorClient) CheckDoctorExists(ctx context.Context, doctorID string) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+	defer cancel()
 
-	resp, err := http.Get(url)
+	_, err := c.client.GetDoctor(ctx, &doctorpb.GetDoctorRequest{Id: doctorID})
 	if err != nil {
-		return false, fmt.Errorf("doctor service is unavailable")
+		st, ok := status.FromError(err)
+		if ok && st.Code() == codes.NotFound {
+			return false, nil
+		}
+		return false, status.Error(codes.Unavailable, "doctor service unavailable")
 	}
-	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusOK {
-		return true, nil
-	}
-
-	return false, nil
+	return true, nil
 }

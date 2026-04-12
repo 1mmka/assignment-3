@@ -1,50 +1,39 @@
 package usecase
 
 import (
-	"doctor-service/internal/model"
-	"doctor-service/internal/repository"
-	"errors"
+	"context"
 
-	"github.com/google/uuid"
+	"github.com/1mmka/ap2/doctor-service/internal/model"
 )
 
-type DoctorUseCase struct {
-	repo repository.DoctorRepository
+type DoctorRepository interface {
+	Create(ctx context.Context, d *model.Doctor) (*model.Doctor, error)
+	GetByID(ctx context.Context, id string) (*model.Doctor, error)
+	ListAll(ctx context.Context) ([]*model.Doctor, error)
 }
 
-func NewDoctorUseCase(repo repository.DoctorRepository) *DoctorUseCase {
-	return &DoctorUseCase{repo: repo}
+type DoctorUsecase interface {
+	Create(ctx context.Context, d *model.Doctor) (*model.Doctor, error)
+	GetByID(ctx context.Context, id string) (*model.Doctor, error)
+	ListAll(ctx context.Context) ([]*model.Doctor, error)
 }
 
-func (u *DoctorUseCase) CreateDoctor(fullName, specialization, email string) (model.Doctor, error) {
-	if fullName == "" || email == "" {
-		return model.Doctor{}, errors.New("full_name and email are required")
-	}
-
-	_, err := u.repo.GetByEmail(email)
-	if err == nil {
-		return model.Doctor{}, errors.New("doctor with this email already exists")
-	}
-
-	newDoctor := model.Doctor{
-		ID:             uuid.New().String(),
-		FullName:       fullName,
-		Specialization: specialization,
-		Email:          email,
-	}
-
-	err = u.repo.Create(newDoctor)
-	if err != nil {
-		return model.Doctor{}, err
-	}
-
-	return newDoctor, nil
+type doctorUsecase struct {
+	repo DoctorRepository
 }
 
-func (u *DoctorUseCase) GetDoctor(id string) (model.Doctor, error) {
-	return u.repo.GetByID(id)
+func NewDoctorUsecase(r DoctorRepository) DoctorUsecase {
+	return &doctorUsecase{repo: r}
 }
 
-func (u *DoctorUseCase) GetAllDoctors() []model.Doctor {
-	return u.repo.ListAll()
+func (u *doctorUsecase) GetByID(ctx context.Context, id string) (*model.Doctor, error) {
+	return u.repo.GetByID(ctx, id)
+}
+
+func (u *doctorUsecase) Create(ctx context.Context, d *model.Doctor) (*model.Doctor, error) {
+	return u.repo.Create(ctx, d)
+}
+
+func (u *doctorUsecase) ListAll(ctx context.Context) ([]*model.Doctor, error) {
+	return u.repo.ListAll(ctx)
 }
