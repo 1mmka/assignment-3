@@ -171,6 +171,14 @@ type DoctorResponse struct {
 	sizeCache      protoimpl.SizeCache
 }
 
+/*
+что за файлы .proto
+как ты создал эти файлы .proto???
+
+запусти сервер и создай доктора
+от начала до конца получения ответа объясни шаг за шагом
+*/
+
 func (x *DoctorResponse) Reset() {
 	*x = DoctorResponse{}
 	mi := &file_proto_doctor_proto_msgTypes[3]

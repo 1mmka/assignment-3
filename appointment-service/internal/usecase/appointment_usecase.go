@@ -14,13 +14,19 @@ type DoctorClient interface {
 	CheckDoctorExists(ctx context.Context, doctorID string) (bool, error)
 }
 
+type EventPublisher interface {
+	PublishAppointmentCreated(id, title, doctorID, status string)
+	PublishAppointmentStatusUpdated(id, oldStatus, newStatus string)
+}
+
 type AppointmentUseCase struct {
 	repo         repository.AppointmentRepository
 	doctorClient DoctorClient
+	publisher    EventPublisher
 }
 
-func NewAppointmentUseCase(r repository.AppointmentRepository, c DoctorClient) *AppointmentUseCase {
-	return &AppointmentUseCase{repo: r, doctorClient: c}
+func NewAppointmentUseCase(r repository.AppointmentRepository, c DoctorClient, p EventPublisher) *AppointmentUseCase {
+	return &AppointmentUseCase{repo: r, doctorClient: c, publisher: p}
 }
 
 func (u *AppointmentUseCase) Create(ctx context.Context, title, desc, doctorID string) (*model.Appointment, error) {
@@ -45,6 +51,9 @@ func (u *AppointmentUseCase) Create(ctx context.Context, title, desc, doctorID s
 	if err := u.repo.Create(ctx, app); err != nil {
 		return nil, err
 	}
+
+	u.publisher.PublishAppointmentCreated(app.ID, app.Title, app.DoctorID, string(app.Status))
+
 	return app, nil
 }
 
@@ -66,11 +75,15 @@ func (u *AppointmentUseCase) UpdateStatus(ctx context.Context, id string, newSta
 		return nil, errors.New("cannot revert status from done to new")
 	}
 
+	oldStatus := app.Status
 	app.Status = newStatus
 	app.UpdatedAt = time.Now()
 
 	if err := u.repo.Update(ctx, app); err != nil {
 		return nil, err
 	}
+
+	u.publisher.PublishAppointmentStatusUpdated(app.ID, string(oldStatus), string(newStatus))
+
 	return app, nil
 }

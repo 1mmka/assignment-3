@@ -33,3 +33,4 @@ message DoctorResponse {
 message ListDoctorsResponse {
   repeated DoctorResponse doctors = 1;
 }
+

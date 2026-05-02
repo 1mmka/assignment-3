@@ -10,10 +10,9 @@ import (
 )
 
 type DoctorRepository interface {
-	Create(doc model.Doctor) error
-	GetByID(id string) (model.Doctor, error)
-	GetByEmail(email string) (model.Doctor, error)
-	ListAll() []model.Doctor
+	Create(ctx context.Context, d *model.Doctor) (*model.Doctor, error)
+	GetByID(ctx context.Context, id string) (*model.Doctor, error)
+	ListAll(ctx context.Context) ([]*model.Doctor, error)
 }
 
 type MemoryDoctorRepository struct {
@@ -54,18 +53,6 @@ func (r *MemoryDoctorRepository) GetByID(ctx context.Context, id string) (*model
 		return nil, errors.New("doctor not found")
 	}
 	return d, nil
-}
-
-func (r *MemoryDoctorRepository) GetByEmail(ctx context.Context, email string) (*model.Doctor, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	for _, d := range r.doctors {
-		if d.Email == email {
-			return d, nil
-		}
-	}
-	return nil, errors.New("doctor not found")
 }
 
 func (r *MemoryDoctorRepository) ListAll(ctx context.Context) ([]*model.Doctor, error) {
